@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>语音识别功能测试</title>
+</head>
+<body>
+    <h1>浏览器语音识别测试</h1>
+
+    <div id="status">检测中...</div>
+
+    <h2>测试结果：</h2>
+    <div id="results"></div>
+
+    <script>
+        const results = document.getElementById('results');
+        const status = document.getElementById('status');
+
+        // Test 1: Check Speech Recognition API
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const isSupported = !!SpeechRecognition;
+
+        status.innerHTML = isSupported ?
+            '<p style="color: green;">✓ 浏览器支持语音识别API</p>' :
+            '<p style="color: red;">✗ 浏览器不支持语音识别API</p>';
+
+        results.innerHTML += `<h3>1. Web Speech API</h3>`;
+        results.innerHTML += `<p>SpeechRecognition: ${isSupported ? '可用' : '不可用'}</p>`;
+
+        if (isSupported) {
+            // Test 2: List supported languages
+            results.innerHTML += `<h3>2. 测试可用的识别语言</h3>`;
+            results.innerHTML += `<p>将测试几种常见语言...</p>`;
+
+            const testLanguages = [
+                { code: 'zh-CN', name: '中文（简体）' },
+                { code: 'en-US', name: 'English (US)' },
+                { code: 'ja-JP', name: '日本語' }
+            ];
+
+            let testCount = 0;
+            testLanguages.forEach(lang => {
+                try {
+                    const recognition = new SpeechRecognition();
+                    recognition.lang = lang.code;
+                    results.innerHTML += `<p style="color: green;">✓ ${lang.name} (${lang.code}) 支持</p>`;
+                    testCount++;
+                } catch (e) {
+                    results.innerHTML += `<p style="color: red;">✗ ${lang.name} (${lang.code}) 不支持</p>`;
+                }
+            });
+
+            results.innerHTML += `<h3>3. 功能测试</h3>`;
+
+            // Test 3: Check continuous recognition
+            try {
+                const recognition = new SpeechRecognition();
+                recognition.continuous = true;
+                results.innerHTML += `<p style="color: green;">✓ 支持持续识别模式</p>`;
+            } catch (e) {
+                results.innerHTML += `<p style="color: red;">✗ 持续识别模式不支持</p>`;
+            }
+
+            // Test 4: Check interim results
+            try {
+                const recognition = new SpeechRecognition();
+                recognition.interimResults = true;
+                results.innerHTML += `<p style="color: green;">✓ 支持中间结果</p>`;
+            } catch (e) {
+                results.innerHTML += `<p style="color: red;">✗ 中间结果不支持</p>`;
+            }
+
+            // Test 5: Button to test actual recognition
+            results.innerHTML += `<h3>4. 实际识别测试</h3>`;
+            results.innerHTML += `<button id="testBtn" style="padding: 10px; font-size: 16px; background: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer;">开始语音识别测试（5秒）</button>`;
+            results.innerHTML += `<div id="transcript" style="margin-top: 10px; padding: 10px; background: #f3f4f6; min-height: 50px;"></div>`;
+
+            document.getElementById('testBtn').addEventListener('click', function() {
+                const recognition = new SpeechRecognition();
+                const transcriptDiv = document.getElementById('transcript');
+
+                recognition.lang = 'zh-CN';
+                recognition.continuous = true;
+                recognition.interimResults = true;
+
+                recognition.onstart = function() {
+                    transcriptDiv.innerHTML = '正在听取，请说话...';
+                };
+
+                recognition.onresult = function(event) {
+                    let finalTranscript = '';
+                    let interimTranscript = '';
+
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        const transcript = event.results[i][0].transcript;
+                        if (event.results[i].isFinal) {
+                            finalTranscript += transcript + '<br>';
+                        } else {
+                            interimTranscript += transcript;
+                        }
+                    }
+
+                    transcriptDiv.innerHTML = `<strong>最终结果:</strong><br>${finalTranscript}<br><em>临时结果: ${interimTranscript}</em>`;
+                };
+
+                recognition.onerror = function(event) {
+                    transcriptDiv.innerHTML = `<span style="color: red;">错误: ${event.error}</span>`;
+                };
+
+                recognition.onend = function() {
+                    transcriptDiv.innerHTML += '<br><em>（识别结束）</em>';
+                };
+
+                recognition.start();
+
+                // Stop after 5 seconds
+                setTimeout(() => {
+                    recognition.stop();
+                }, 5000);
+            });
+
+        } else {
+            results.innerHTML += `<h3>2. 替代方案</h3>`;
+            results.innerHTML += `<p>由于浏览器不支持语音识别，应用将使用示例字幕作为后备方案。</p>`;
+            results.innerHTML += `<p>建议使用 Google Chrome 或 Microsoft Edge 浏览器以获得完整功能。</p>`;
+        }
+
+        // Test 6: Other browser features
+        results.innerHTML += `<h3>5. 其他浏览器功能</h3>`;
+
+        // WebAssembly (for FFmpeg.wasm)
+        const wasmSupported = typeof WebAssembly === 'object' &&
+            typeof WebAssembly.instantiate === 'function';
+        results.innerHTML += `<p>${wasmSupported ? '<span style="color: green;">✓</span>' : '<span style="color: red;">✗</span>'} WebAssembly 支持 (FFmpeg.wasm 必需)</p>`;
+
+        // File API
+        const fileApiSupported = 'FileReader' in window;
+        results.innerHTML += `<p>${fileApiSupported ? '<span style="color: green;">✓</span>' : '<span style="color: red;">✗</span>'} File API 支持</p>`;
+
+        // Video
+        const videoSupported = !!document.createElement('video').canPlayType;
+        results.innerHTML += `<p>${videoSupported ? '<span style="color: green;">✓</span>' : '<span style="color: red;">✗</span>'} Video 支持</p>`;
+
+        // Blob
+        const blobSupported = 'Blob' in window;
+        results.innerHTML += `<p>${blobSupported ? '<span style="color: green;">✓</span>' : '<span style="color: red;">✗</span>'} Blob 支持</p>`;
+
+        // Local Storage
+        const storageSupported = 'localStorage' in window;
+        results.innerHTML += `<p>${storageSupported ? '<span style="color: green;">✓</span>' : '<span style="color: red;">✗</span>'} Local Storage 支持</p>`;
+
+        results.innerHTML += `<h3>6. 浏览器信息</h3>`;
+        const userAgent = navigator.userAgent;
+        const browserInfo = userAgent.match(/(chrome|edge|safari|firefox|msie|trident(?=\/))\/?\s*([\d\.]+)/i);
+        results.innerHTML += `<p>浏览器: ${browserInfo ? browserInfo[0] : '未知'}</p>`;
+        results.innerHTML += `<p>HTTPS: ${window.location.protocol === 'https:' ? '<span style="color: green;">是</span>' : '<span style="color: orange;">否（可能影响语音识别）</span>'}</p>`;
+    </script>
+</body>
+</html>
